@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Midnight Heist — Stealth Ops</title>
+<style>
+  :root {
+    --bg: #0b0f19;
+    --panel: #131a2a;
+    --panel-border: #24304a;
+    --accent: #38bdf8;
+    --danger: #f43f5e;
+    --gold: #fbbf24;
+    --success: #10b981;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    background: var(--bg);
+    position: relative;
+  }
+
+  /* Header HUD */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--panel-border);
+    gap: 6px;
+    flex-shrink: 0;
+    z-index: 10;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .hud-pills {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: nowrap;
+  }
+  .pill {
+    background: #1c253b;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 4px 7px;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .pill.key-yes { border-color: var(--gold); color: var(--gold); }
+  .pill.key-no { color: var(--danger); }
+  .icon-btn {
+    background: #1e293b;
+    border: 1px solid var(--panel-border);
+    color: var(--text);
+    border-radius: 8px;
+    min-width: 34px;
+    height: 32px;
+    padding: 0 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .icon-btn.primary { background: #2563eb; border-color: #3b82f6; }
+  .icon-btn.danger { background: #be123c; border-color: #f43f5e; }
+  .icon-btn:active { transform: scale(0.95); }
+
+  /* Canvas Stage */
+  #stage-wrap {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+    background: #070a12;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+  #banner-msg {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid var(--accent);
+    color: var(--text);
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 5;
+  }
+  #scout-hint {
+    position: absolute;
+    bottom: 8px;
+    left: 10px;
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid var(--panel-border);
+    color: var(--muted);
+    padding: 4px 9px;
+    border-radius: 6px;
+    font-size: 10px;
+    pointer-events: none;
+  }
+  #center-cam-btn {
+    position: absolute;
+    bottom: 8px;
+    right: 10px;
+    background: rgba(30, 41, 59, 0.92);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    display: none;
+    cursor: pointer;
+    z-index: 6;
+  }
+
+  /* Status Meters */
+  .meters {
+    background: var(--panel);
+    border-top: 1px solid var(--panel-border);
+    padding: 7px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .meter-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .bar-track {
+    flex: 1;
+    height: 8px;
+    background: #0f172a;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--panel-border);
+  }
+  .bar-fill {
+    height: 100%;
+    width: 100%;
+    transition: width 0.12s linear;
+  }
+  #dash-fill { background: linear-gradient(90deg, #3b82f6, #38bdf8); }
+  #alarm-fill { background: linear-gradient(90deg, #f59e0b, #f43f5e); width: 0%; }
+
+  /* Bottom Controls */
+  .controls {
+    background: #0e1422;
+    border-top: 1px solid var(--panel-border);
+    padding: 10px 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 48px);
+    grid-template-rows: repeat(2, 46px);
+    gap: 5px;
+  }
+  .pad-btn {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 18px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .pad-btn:active, .pad-btn.active {
+    background: #3b82f6;
+    border-color: #60a5fa;
+  }
+  .action-stack {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 240px;
+  }
+  .action-btn {
+    height: 46px;
+    border-radius: 11px;
+    border: none;
+    color: #fff;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .action-btn:active { transform: scale(0.97); }
+  #hack-btn { background: linear-gradient(135deg, #0284c7, #0d9488); }
+  #dash-btn { background: linear-gradient(135deg, #e11d48, #f43f5e); }
+
+  /* Modals */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(6, 10, 19, 0.9);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 30;
+  }
+  .overlay.hidden { display: none; }
+  .modal {
+    width: 100%;
+    max-width: 420px;
+    background: var(--panel);
+    border: 1px solid #334155;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal h1, .modal h2 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    color: var(--text);
+    text-align: center;
+  }
+  .subtitle {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 16px;
+    line-height: 1.45;
+  }
+  .rule-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .rule-item {
+    background: #0f172a;
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+  .rule-item strong { color: var(--accent); display: block; margin-bottom: 2px; }
+  .big-cta {
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, #2563eb, #0ea5e9);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+  .big-cta.danger { background: linear-gradient(135deg, #be123c, #f43f5e); }
+  .big-cta.success { background: linear-gradient(135deg, #059669, #10b981); }
+
+  /* Map Grid */
+  .page-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--panel-border);
+    background: #0f172a;
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: #2563eb;
+    color: #fff;
+    border-color: #3b82f6;
+  }
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .lvl-card {
+    background: #0f172a;
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 10px;
+    text-align: left;
+    cursor: pointer;
+    color: var(--text);
+  }
+  .lvl-card.current { border-color: var(--accent); }
+  .lvl-card .lvl-title { font-weight: 800; font-size: 13px; }
+  .lvl-card .lvl-meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  #error-box {
+    display: none;
+    position: absolute;
+    top: 48px;
+    left: 8px;
+    right: 8px;
+    background: #7f1d1d;
+    color: #fecaca;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 11px;
+    z-index: 99;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">🕵️ MIDNIGHT HEIST</div>
+    <div class="hud-pills">
+      <div class="pill" id="hud-level">1/12</div>
+      <div class="pill key-no" id="hud-key">🔑 NO</div>
+      <div class="pill" id="hud-loot">💼 0/2</div>
+      <button class="icon-btn primary" id="btn-map" title="Vault Map">MAP</button>
+      <button class="icon-btn" id="btn-rules" title="How to Play">?</button>
+      <button class="icon-btn" id="btn-sound" title="Toggle Sound">🔊</button>
+      <button class="icon-btn danger" id="btn-reset" title="Restart Vault">↻</button>
+    </div>
+  </header>
+
+  <div id="error-box"></div>
+
+  <div id="stage-wrap">
+    <canvas id="gameCanvas"></canvas>
+    <div id="banner-msg">VAULT 1: OUTER PERIMETER</div>
+    <div id="scout-hint">👆 Drag screen to scout ahead</div>
+    <button id="center-cam-btn">🎯 CENTER CAM</button>
+  </div>
+
+  <div class="meters">
+    <div class="meter-row">
+      <span style="color:#38bdf8; min-width:88px;">DASH READY</span>
+      <div class="bar-track"><div class="bar-fill" id="dash-fill"></div></div>
+      <span id="hud-timer" style="color:#94a3b8; min-width:44px; text-align:right;">00:00</span>
+    </div>
+    <div class="meter-row">
+      <span style="color:#f43f5e; min-width:88px;">ALARM METER</span>
+      <div class="bar-track"><div class="bar-fill" id="alarm-fill"></div></div>
+      <span id="hud-alarm" style="color:#fbbf24; min-width:44px; text-align:right;">0/3</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="dpad">
+      <div></div>
+      <button class="pad-btn" data-dir="up">▲</button>
+      <div></div>
+      <button class="pad-btn" data-dir="left">◀</button>
+      <button class="pad-btn" data-dir="down">▼</button>
+      <button class="pad-btn" data-dir="right">▶</button>
+    </div>
+    <div class="action-stack">
+      <button class="action-btn" id="hack-btn">💻 HACK / INTERACT</button>
+      <button class="action-btn" id="dash-btn">⚡ DASH / SLIP</button>
+    </div>
+  </div>
+
+  <!-- TITLE SCREEN -->
+  <div class="overlay" id="title-overlay">
+    <div class="modal">
+      <div style="text-align:center; font-size:40px; margin-bottom:6px;">🕶️</div>
+      <h1>MIDNIGHT HEIST</h1>
+      <p class="subtitle">Infiltrate 12 high-security vaults. Scout hallways, hack laser grids, outsmart patrols, and escape with the loot.</p>
+      <button class="big-cta" id="btn-enter">ENTER VAULT COMPOUND</button>
+    </div>
+  </div>
+
+  <!-- HOW TO PLAY / RULES BRIEFING -->
+  <div class="overlay hidden" id="rules-overlay">
+    <div class="modal">
+      <h2>📋 MISSION BRIEFING & RULES</h2>
+      <p class="subtitle">Read your stealth protocol before infiltrating:</p>
+      <div class="rule-list">
+        <div class="rule-item">
+          <strong>1. PRIMARY OBJECTIVE</strong>
+          Collect the <b>Gold Keycard (🔑)</b> to unlock the <b>Vault Exit Door (🔒→🔓)</b>. Grab optional <b>Loot Briefcases (💼)</b> for 3-star ratings.
+        </div>
+        <div class="rule-item">
+          <strong>2. TOUCH SCOUTING & MOVEMENT</strong>
+          Use the <b>D-Pad</b> (or WASD/Arrows) to sneak. <b>Touch & drag directly on the vault floor</b> to pan the camera and inspect guard routes ahead.
+        </div>
+        <div class="rule-item">
+          <strong>3. HACK TERMINALS & DASH</strong>
+          Stand near blue <b>Terminals (💻)</b> and tap <b>HACK</b> to shut down red lasers for 6 seconds. Tap <b>DASH (⚡)</b> for a quick burst across danger zones.
+        </div>
+        <div class="rule-item">
+          <strong>4. STEALTH & ALARM RULES</strong>
+          Stay out of <b>Guard Flashlight Cones</b> and <b>Red Lasers</b>. Each detection raises the Alarm (<b>1/3 → 2/3 → 3/3</b>). Hitting <b>3/3</b> locks down the vault!
+        </div>
+      </div>
+      <button class="big-cta success" id="btn-start-heist">GOT IT — START HEIST</button>
+    </div>
+  </div>
+
+  <!-- MAP / LEVEL SELECT MODAL -->
+  <div class="overlay hidden" id="map-overlay">
+    <div class="modal">
+      <h2>🗺️ VAULT COMPOUND MAP</h2>
+      <p class="subtitle">Select any vault across 3 security wings:</p>
+      <div class="page-tabs">
+        <button class="tab-btn active" data-page="0">Page 1 (1–4)</button>
+        <button class="tab-btn" data-page="1">Page 2 (5–8)</button>
+        <button class="tab-btn" data-page="2">Page 3 (9–12)</button>
+      </div>
+      <div class="level-grid" id="level-grid"></div>
+      <button class="big-cta" id="btn-close-map">RESUME MISSION</button>
+    </div>
+  </div>
+
+  <!-- RESULT MODAL (CLEARED / BUSTED) -->
+  <div class="overlay hidden" id="result-overlay">
+    <div class="modal">
+      <div id="res-icon" style="text-align:center; font-size:42px; margin-bottom:6px;">🏆</div>
+      <h2 id="res-title">VAULT CLEARED!</h2>
+      <p class="subtitle" id="res-stats">Time: 00:18 • Loot: 2/2 • Stars: ⭐⭐⭐</p>
+      <button class="big-cta success" id="btn-next-level">NEXT VAULT →</button>
+      <button class="big-cta" id="btn-retry-level" style="background:#334155;">REPLAY VAULT</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const errorBox = document.getElementById('error-box');
+
+  function showErr(msg) {
+    errorBox.style.display = 'block';
+    errorBox.textContent = 'Notice: ' + msg;
+  }
+
+  // Safe storage helpers
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem('midnight_heist_v1');
+      return raw ? JSON.parse(raw) : { completed: {}, bestTimes: {}, stars: {} };
+    } catch (e) {
+      return { completed: {}, bestTimes: {}, stars: {} };
+    }
+  }
+  function saveProgress(data) {
+    try {
+      localStorage.setItem('midnight_heist_v1', JSON.stringify(data));
+    } catch (e) {}
+  }
+
+  let progress = loadProgress();
+  let soundEnabled = true;
+  let audioCtx = null;
+
+  function playTone(freq, type, duration, vol = 0.08) {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (e) {}
+  }
+
+  // 12 Handcrafted Vault Levels (16x12 grid, tile = 44px => 704x528 world so touch-scouting works cleanly)
+  const TILE = 44;
+  const COLS = 16;
+  const ROWS = 12;
+
+  const LEVELS = [
+    {
+      name: "VAULT 1: OUTER PERIMETER",
+      start: [1, 10], key: [13, 2], exit: [14, 10],
+      loot: [[2, 2], [13, 6]],
+      walls: [[4,2],[4,3],[4,4],[4,5],[4,6],[4,7],[10,4],[10,5],[10,6],[10,7],[10,8],[10,9]],
+      terminals: [[4, 9]],
+      lasers: [{ x1: 4, y1: 8, x2: 4, y2: 11, id: 0 }],
+      guards: [
+        { points: [[7, 2], [7, 9]], speed: 1.5, cone: 115 }
+      ]
+    },
+    {
+      name: "VAULT 2: LASER CORRIDOR",
+      start: [1, 6], key: [14, 2], exit: [14, 10],
+      loot: [[7, 1], [7, 10]],
+      walls: [[3,1],[3,2],[3,3],[3,8],[3,9],[3,10],[11,1],[11,2],[11,3],[11,8],[11,9],[11,10]],
+      terminals: [[2, 9], [10, 2]],
+      lasers: [
+        { x1: 6, y1: 1, x2: 6, y2: 5, id: 0 },
+        { x1: 9, y1: 6, x2: 9, y2: 10, id: 1 }
+      ],
+      guards: [
+        { points: [[5, 6], [10, 6]], speed: 1.7, cone: 120 },
+        { points: [[13, 3], [13, 9]], speed: 1.6, cone: 110 }
+      ]
+    },
+    {
+      name: "VAULT 3: TWIN PILLARS",
+      start: [1, 1], key: [1, 10], exit: [14, 1],
+      loot: [[8, 5], [14, 10]],
+      walls: [[4,3],[5,3],[4,4],[4,7],[5,7],[4,8],[10,3],[11,3],[11,4],[10,7],[11,7],[11,8]],
+      terminals: [[7, 2]],
+      lasers: [{ x1: 7, y1: 6, x2: 7, y2: 10, id: 0 }],
+      guards: [
+        { points: [[2, 5], [6, 5]], speed: 1.7, cone: 115 },
+        { points: [[9, 2], [13, 2], [13, 9], [9, 9]], speed: 1.8, cone: 120 }
+      ]
+    },
+    {
+      name: "VAULT 4: SERVER ANNEX",
+      start: [2, 10], key: [13, 10], exit: [8, 1],
+      loot: [[1, 2], [14, 2]],
+      walls: [[5,2],[5,3],[5,4],[5,7],[5,8],[10,2],[10,3],[10,4],[10,7],[10,8]],
+      terminals: [[3, 6], [12, 6]],
+      lasers: [
+        { x1: 6, y1: 4, x2: 9, y2: 4, id: 0 },
+        { x1: 6, y1: 8, x2: 9, y2: 8, id: 1 }
+      ],
+      guards: [
+        { points: [[2, 3], [4, 3], [4, 9], [2, 9]], speed: 1.8, cone: 115 },
+        { points: [[11, 3], [14, 3], [14, 9], [11, 9]], speed: 1.8, cone: 115 }
+      ]
+    },
+    {
+      name: "VAULT 5: SECURITY WING A",
+      start: [1, 10], key: [8, 5], exit: [14, 1],
+      loot: [[1, 1], [14, 10]],
+      walls: [[3,2],[3,3],[3,4],[6,6],[7,6],[8,6],[9,6],[12,7],[12,8],[12,9]],
+      terminals: [[2, 5], [13, 5]],
+      lasers: [
+        { x1: 6, y1: 2, x2: 6, y2: 5, id: 0 },
+        { x1: 10, y1: 6, x2: 10, y2: 10, id: 1 }
+      ],
+      guards: [
+        { points: [[4, 1], [11, 1]], speed: 2.0, cone: 125 },
+        { points: [[4, 9], [11, 9]], speed: 2.0, cone: 125 }
+      ]
+    },
+    {
+      name: "VAULT 6: CROSSFIRE HALL",
+      start: [1, 6], key: [14, 6], exit: [1, 1],
+      loot: [[7, 2], [7, 10]],
+      walls: [[4,2],[4,3],[4,8],[4,9],[8,4],[8,5],[8,6],[8,7],[12,2],[12,3],[12,8],[12,9]],
+      terminals: [[5, 6], [11, 6]],
+      lasers: [
+        { x1: 4, y1: 4, x2: 4, y2: 7, id: 0 },
+        { x1: 12, y1: 4, x2: 12, y2: 7, id: 1 }
+      ],
+      guards: [
+        { points: [[6, 1], [10, 1], [10, 10], [6, 10]], speed: 2.1, cone: 125 },
+        { points: [[13, 2], [13, 9]], speed: 1.9, cone: 120 }
+      ]
+    },
+    {
+      name: "VAULT 7: ZIGZAG ARCHIVE",
+      start: [1, 1], key: [14, 10], exit: [14, 1],
+      loot: [[2, 10], [8, 6]],
+      walls: [[3,1],[3,2],[3,3],[3,4],[7,7],[7,8],[7,9],[7,10],[11,1],[11,2],[11,3],[11,4]],
+      terminals: [[5, 2], [9, 9]],
+      lasers: [
+        { x1: 3, y1: 5, x2: 3, y2: 9, id: 0 },
+        { x1: 11, y1: 5, x2: 11, y2: 9, id: 1 }
+      ],
+      guards: [
+        { points: [[5, 4], [5, 10]], speed: 2.0, cone: 125 },
+        { points: [[9, 1], [9, 7]], speed: 2.1, cone: 125 },
+        { points: [[13, 3], [13, 8]], speed: 1.9, cone: 120 }
+      ]
+    },
+    {
+      name: "VAULT 8: CORE ANTECHAMBER",
+      start: [8, 10], key: [8, 2], exit: [1, 1],
+      loot: [[1, 10], [14, 10]],
+      walls: [[4,3],[5,3],[10,3],[11,3],[4,7],[5,7],[10,7],[11,7]],
+      terminals: [[2, 5], [13, 5]],
+      lasers: [
+        { x1: 6, y1: 3, x2: 9, y2: 3, id: 0 },
+        { x1: 6, y1: 7, x2: 9, y2: 7, id: 1 }
+      ],
+      guards: [
+        { points: [[2, 2], [6, 2], [6, 9], [2, 9]], speed: 2.1, cone: 125 },
+        { points: [[9, 2], [13, 2], [13, 9], [9, 9]], speed: 2.1, cone: 125 }
+      ]
+    },
+    {
+      name: "VAULT 9: INNER CITADEL I",
+      start: [1, 10], key: [14, 2], exit: [1, 1],
+      loot: [[8, 10], [14, 10]],
+      walls: [[3,2],[3,3],[3,7],[3,8],[7,4],[7,5],[7,6],[11,2],[11,3],[11,7],[11,8]],
+      terminals: [[5, 9], [9, 2]],
+      lasers: [
+        { x1: 3, y1: 4, x2: 3, y2: 6, id: 0 },
+        { x1: 11, y1: 4, x2: 11, y2: 6, id: 1 }
+      ],
+      guards: [
+        { points: [[5, 1], [5, 8]], speed: 2.2, cone: 130 },
+        { points: [[9, 3], [9, 10]], speed: 2.2, cone: 130 },
+        { points: [[13, 2], [13, 9]], speed: 2.1, cone: 125 }
+      ]
+    },
+    {
+      name: "VAULT 10: TRI-LASER MAZE",
+      start: [1, 6], key: [13, 6], exit: [14, 1],
+      loot: [[4, 1], [10, 10]],
+      walls: [[4,3],[4,4],[4,7],[4,8],[8,2],[8,3],[8,8],[8,9],[12,3],[12,4],[12,7],[12,8]],
+      terminals: [[2, 2], [6, 9], [10, 2]],
+      lasers: [
+        { x1: 4, y1: 5, x2: 4, y2: 6, id: 0 },
+        { x1: 8, y1: 4, x2: 8, y2: 7, id: 1 },
+        { x1: 12, y1: 5, x2: 12, y2: 6, id: 2 }
+      ],
+      guards: [
+        { points: [[6, 2], [6, 8]], speed: 2.2, cone: 130 },
+        { points: [[10, 3], [10, 9]], speed: 2.3, cone: 130 }
+      ]
+    },
+    {
+      name: "VAULT 11: SHADOW GAUNTLET",
+      start: [1, 1], key: [1, 10], exit: [14, 10],
+      loot: [[14, 1], [8, 5]],
+      walls: [[3,3],[4,3],[5,3],[3,7],[4,7],[5,7],[10,3],[11,3],[12,3],[10,7],[11,7],[12,7]],
+      terminals: [[7, 2], [7, 9]],
+      lasers: [
+        { x1: 6, y1: 3, x2: 9, y2: 3, id: 0 },
+        { x1: 6, y1: 7, x2: 9, y2: 7, id: 1 }
+      ],
+      guards: [
+        { points: [[2, 5], [13, 5]], speed: 2.4, cone: 135 },
+        { points: [[2, 9], [6, 9]], speed: 2.1, cone: 125 },
+        { points: [[9, 1], [13, 1]], speed: 2.1, cone: 125 }
+      ]
+    },
+    {
+      name: "VAULT 12: DIRECTOR'S SANCTUM",
+      start: [1, 10], key: [14, 1], exit: [14, 10],
+      loot: [[1, 1], [8, 5]],
+      walls: [[3,2],[3,3],[3,4],[3,7],[3,8],[7,2],[7,3],[7,8],[7,9],[11,2],[11,3],[11,7],[11,8]],
+      terminals: [[2, 6], [9, 5], [13, 6]],
+      lasers: [
+        { x1: 3, y1: 5, x2: 3, y2: 6, id: 0 },
+        { x1: 7, y1: 4, x2: 7, y2: 7, id: 1 },
+        { x1: 11, y1: 4, x2: 11, y2: 6, id: 2 }
+      ],
+      guards: [
+        { points: [[5, 1], [5, 10]], speed: 2.3, cone: 135 },
+        { points: [[9, 1], [9, 10]], speed: 2.3, cone: 135 },
+        { points: [[13, 2], [13, 8]], speed: 2.2, cone: 130 }
+      ]
+    }
+  ];
+
+  // Game State
+  let gameState = 'title'; // title | rules | map | playing | result
+  let currentLevelIdx = 0;
+  let mapPage = 0;
+  let alarmCount = 0;
+  let hasKey = false;
+  let lootCollected = 0;
+  let elapsedSec = 0;
+  let lastTimestamp = 0;
+  let walkCycle = 0;
+  let screenShake = 0;
+  let flashAlpha = 0;
+  let flashColor = '#f43f5e';
+  let particles = [];
+
+  // Camera & Touch Scouting
+  let camX = 0, camY = 0;
+  let panOffsetX = 0, panOffsetY = 0;
+  let isDraggingCam = false;
+  let dragStartX = 0, dragStartY = 0;
+  let dragOriginPanX = 0, dragOriginPanY = 0;
+
+  // Player
+  const player = {
+    x: 66, y: 462,
+    r: 13,
+    angle: 0,
+    speed: 2.7,
+    dashTimer: 0,
+    dashCooldown: 0,
+    invulnTimer: 0
+  };
+
+  let activeWalls = [];
+  let activeTerminals = [];
+  let activeLasers = [];
+  let activeLoot = [];
+  let activeGuards = [];
+  let keyPos = { x: 0, y: 0, taken: false };
+  let exitPos = { x: 0, y: 0 };
+
+  const keysHeld = { up: false, down: false, left: false, right: false };
+
+  function resizeCanvas() {
+    const wrap = document.getElementById('stage-wrap');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = wrap.clientWidth * dpr;
+    canvas.height = wrap.clientHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function spawnParticles(x, y, color, count = 10) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 0.8 + Math.random() * 2.5;
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 0.45 + Math.random() * 0.3,
+        maxLife: 0.75,
+        color
+      });
+    }
+  }
+
+  function loadLevel(idx) {
+    currentLevelIdx = Math.max(0, Math.min(LEVELS.length - 1, idx));
+    const def = LEVELS[currentLevelIdx];
+    alarmCount = 0;
+    hasKey = false;
+    lootCollected = 0;
+    elapsedSec = 0;
+    particles = [];
+    panOffsetX = 0;
+    panOffsetY = 0;
+    document.getElementById('center-cam-btn').style.display = 'none';
+
+    player.x = def.start[0] * TILE + TILE / 2;
+    player.y = def.start[1] * TILE + TILE / 2;
+    player.angle = 0;
+    player.dashTimer = 0;
+    player.dashCooldown = 0;
+    player.invulnTimer = 1.0;
+
+    keyPos = { x: def.key[0] * TILE + TILE / 2, y: def.key[1] * TILE + TILE / 2, taken: false };
+    exitPos = { x: def.exit[0] * TILE + TILE / 2, y: def.exit[1] * TILE + TILE / 2 };
+
+    activeWalls = def.walls.map(([gx, gy]) => ({
+      x: gx * TILE, y: gy * TILE, w: TILE, h: TILE
+    }));
+
+    activeTerminals = def.terminals.map(([gx, gy], i) => ({
+      x: gx * TILE + TILE / 2,
+      y: gy * TILE + TILE / 2,
+      laserId: i,
+      disabledTimer: 0
+    }));
+
+    activeLasers = def.lasers.map(l => ({
+      x1: l.x1 * TILE + TILE / 2,
+      y1: l.y1 * TILE + TILE / 2,
+      x2: l.x2 * TILE + TILE / 2,
+      y2: l.y2 * TILE + TILE / 2,
+      id: l.id,
+      active: true
+    }));
+
+    activeLoot = def.loot.map(([gx, gy]) => ({
+      x: gx * TILE + TILE / 2,
+      y: gy * TILE + TILE / 2,
+      taken: false
+    }));
+
+    activeGuards = def.guards.map(g => {
+      const pts = g.points.map(([gx, gy]) => ({ x: gx * TILE + TILE / 2, y: gy * TILE + TILE / 2 }));
+      return {
+        x: pts[0].x,
+        y: pts[0].y,
+        points: pts,
+        targetIdx: pts.length > 1 ? 1 : 0,
+        speed: g.speed,
+        coneLen: g.cone,
+        angle: 0,
+        alertState: 'patrol', // patrol | suspicious | alert
+        pauseTimer: 0
+      };
+    });
+
+    document.getElementById('banner-msg').textContent = def.name;
+    updateHUD();
+  }
+
+  function updateHUD() {
+    document.getElementById('hud-level').textContent = `${currentLevelIdx + 1}/${LEVELS.length}`;
+    const keyEl = document.getElementById('hud-key');
+    if (hasKey) {
+      keyEl.textContent = '🔑 YES';
+      keyEl.className = 'pill key-yes';
+    } else {
+      keyEl.textContent = '🔑 NO';
+      keyEl.className = 'pill key-no';
+    }
+    document.getElementById('hud-loot').textContent = `💼 ${lootCollected}/${activeLoot.length}`;
+    document.getElementById('hud-alarm').textContent = `${alarmCount}/3`;
+    document.getElementById('alarm-fill').style.width = `${(alarmCount / 3) * 100}%`;
+
+    const dashReadyPct = player.dashCooldown <= 0 ? 100 : Math.max(0, 100 - (player.dashCooldown / 2.2) * 100);
+    document.getElementById('dash-fill').style.width = `${dashReadyPct}%`;
+
+    const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+    const secs = String(Math.floor(elapsedSec % 60)).padStart(2, '0');
+    document.getElementById('hud-timer').textContent = `${mins}:${secs}`;
+  }
+
+  // Geometry helpers
+  function circleRectCollide(cx, cy, cr, rx, ry, rw, rh) {
+    const closestX = Math.max(rx, Math.min(cx, rx + rw));
+    const closestY = Math.max(ry, Math.min(cy, ry + rh));
+    const dx = cx - closestX;
+    const dy = cy - closestY;
+    return (dx * dx + dy * dy) < (cr * cr);
+  }
+
+  function distToSegment(px, py, x1, y1, x2, y2) {
+    const l2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+    if (l2 === 0) return Math.hypot(px - x1, py - y1);
+    let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
+  }
+
+  function lineBlockedByWalls(x1, y1, x2, y2) {
+    const steps = 12;
+    for (let i = 1; i < steps; i++) {
+      const sx = x1 + ((x2 - x1) * i) / steps;
+      const sy = y1 + ((y2 - y1) * i) / steps;
+      for (const w of activeWalls) {
+        if (sx >= w.x && sx <= w.x + w.w && sy >= w.y && sy <= w.y + w.h) return true;
+      }
+    }
+    return false;
+  }
+
+  function triggerAlarm(reasonText) {
+    if (player.invulnTimer > 0) return;
+    alarmCount++;
+    player.invulnTimer = 1.6;
+    screenShake = 8;
+    flashColor = '#f43f5e';
+    flashAlpha = 0.35;
+    playTone(170, 'sawtooth', 0.35, 0.12);
+    spawnParticles(player.x, player.y, '#f43f5e', 16);
+    document.getElementById('banner-msg').textContent = `⚠️ ${reasonText} (${alarmCount}/3)`;
+
+    if (alarmCount >= 3) {
+      gameState = 'result';
+      document.getElementById('res-icon').textContent = '🚨';
+      document.getElementById('res-title').textContent = 'LOCKDOWN — BUSTED!';
+      document.getElementById('res-stats').textContent = 'Alarm hit 3/3. Keep out of guard vision cones and active lasers.';
+      document.getElementById('btn-next-level').style.display = 'none';
+      document.getElementById('result-overlay').classList.remove('hidden');
+    } else {
+      const def = LEVELS[currentLevelIdx];
+      player.x = def.start[0] * TILE + TILE / 2;
+      player.y = def.start[1] * TILE + TILE / 2;
+      panOffsetX = 0;
+      panOffsetY = 0;
+    }
+    updateHUD();
+  }
+
+  function completeVault() {
+    gameState = 'result';
+    playTone(520, 'triangle', 0.15, 0.1);
+    setTimeout(() => playTone(780, 'triangle', 0.25, 0.1), 120);
+
+    const starsEarned = 1 + (lootCollected >= activeLoot.length ? 1 : 0) + (alarmCount === 0 ? 1 : 0);
+    const prevBest = progress.bestTimes[currentLevelIdx];
+    if (!prevBest || elapsedSec < prevBest) progress.bestTimes[currentLevelIdx] = Math.floor(elapsedSec);
+    progress.completed[currentLevelIdx] = true;
+    progress.stars[currentLevelIdx] = Math.max(progress.stars[currentLevelIdx] || 0, starsEarned);
+    saveProgress(progress);
+
+    const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+    const secs = String(Math.floor(elapsedSec % 60)).padStart(2, '0');
+    document.getElementById('res-icon').textContent = starsEarned === 3 ? '🏆' : '🔓';
+    document.getElementById('res-title').textContent = currentLevelIdx === LEVELS.length - 1 ? 'ALL 12 VAULTS CLEARED!' : 'VAULT CLEARED!';
+    document.getElementById('res-stats').textContent = `Time: ${mins}:${secs} • Loot: ${lootCollected}/${activeLoot.length} • Rating: ${'⭐'.repeat(starsEarned)}`;
+    document.getElementById('btn-next-level').style.display = currentLevelIdx < LEVELS.length - 1 ? 'block' : 'none';
+    document.getElementById('result-overlay').classList.remove('hidden');
+  }
+
+  function triggerHack() {
+    if (gameState !== 'playing') return;
+    let hackedAny = false;
+    for (const t of activeTerminals) {
+      if (Math.hypot(player.x - t.x, player.y - t.y) < 52) {
+        t.disabledTimer = 6.0;
+        hackedAny = true;
+        flashColor = '#38bdf8';
+        flashAlpha = 0.25;
+        playTone(640, 'sine', 0.2, 0.09);
+        spawnParticles(t.x, t.y, '#38bdf8', 14);
+        document.getElementById('banner-msg').textContent = '💻 LASER GRID DISABLED (6s)';
+      }
+    }
+    if (!hackedAny) {
+      document.getElementById('banner-msg').textContent = 'MOVE CLOSER TO A BLUE TERMINAL TO HACK';
+    }
+  }
+
+  function triggerDash() {
+    if (gameState !== 'playing') return;
+    if (player.dashCooldown <= 0) {
+      player.dashTimer = 0.22;
+      player.dashCooldown = 2.2;
+      playTone(420, 'triangle', 0.14, 0.08);
+      spawnParticles(player.x, player.y, '#38bdf8', 10);
+    }
+  }
+
+  function update(dt) {
+    if (gameState !== 'playing') return;
+
+    elapsedSec += dt;
+    if (player.invulnTimer > 0) player.invulnTimer -= dt;
+    if (player.dashTimer > 0) player.dashTimer -= dt;
+    if (player.dashCooldown > 0) player.dashCooldown -= dt;
+    if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 28);
+    if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 0.9);
+
+    // Movement
+    let dx = (keysHeld.right ? 1 : 0) - (keysHeld.left ? 1 : 0);
+    let dy = (keysHeld.down ? 1 : 0) - (keysHeld.up ? 1 : 0);
+    if (dx !== 0 || dy !== 0) {
+      const len = Math.hypot(dx, dy);
+      dx /= len;
+      dy /= len;
+      player.angle = Math.atan2(dy, dx);
+      walkCycle += dt * (player.dashTimer > 0 ? 22 : 12);
+
+      // Snap scout camera back when moving
+      panOffsetX *= 0.82;
+      panOffsetY *= 0.82;
+      if (Math.abs(panOffsetX) < 2 && Math.abs(panOffsetY) < 2) {
+        panOffsetX = 0;
+        panOffsetY = 0;
+        document.getElementById('center-cam-btn').style.display = 'none';
+      }
+
+      const spd = player.speed * (player.dashTimer > 0 ? 2.35 : 1.0) * (dt * 60);
+      const nextX = Math.max(player.r + 4, Math.min(COLS * TILE - player.r - 4, player.x + dx * spd));
+      let hitX = false;
+      for (const w of activeWalls) {
+        if (circleRectCollide(nextX, player.y, player.r, w.x, w.y, w.w, w.h)) { hitX = true; break; }
+      }
+      if (!hitX) player.x = nextX;
+
+      const nextY = Math.max(player.r + 4, Math.min(ROWS * TILE - player.r - 4, player.y + dy * spd));
+      let hitY = false;
+      for (const w of activeWalls) {
+        if (circleRectCollide(player.x, nextY, player.r, w.x, w.y, w.w, w.h)) { hitY = true; break; }
+      }
+      if (!hitY) player.y = nextY;
+    }
+
+    // Terminals & Lasers
+    for (const l of activeLasers) l.active = true;
+    for (const t of activeTerminals) {
+      if (t.disabledTimer > 0) {
+        t.disabledTimer -= dt;
+        const linked = activeLasers.find(l => l.id === t.laserId);
+        if (linked) linked.active = false;
+      }
+    }
+
+    for (const l of activeLasers) {
+      if (l.active && distToSegment(player.x, player.y, l.x1, l.y1, l.x2, l.y2) < player.r + 3) {
+        triggerAlarm('LASER TRIPPED!');
+        return;
+      }
+    }
+
+    // Keycard
+    if (!keyPos.taken && Math.hypot(player.x - keyPos.x, player.y - keyPos.y) < player.r + 16) {
+      keyPos.taken = true;
+      hasKey = true;
+      flashColor = '#fbbf24';
+      flashAlpha = 0.25;
+      playTone(740, 'sine', 0.22, 0.1);
+      spawnParticles(keyPos.x, keyPos.y, '#fbbf24', 16);
+      document.getElementById('banner-msg').textContent = '🔑 KEYCARD ACQUIRED — REACH THE EXIT!';
+    }
+
+    // Loot Briefcases
+    for (const item of activeLoot) {
+      if (!item.taken && Math.hypot(player.x - item.x, player.y - item.y) < player.r + 15) {
+        item.taken = true;
+        lootCollected++;
+        playTone(620, 'triangle', 0.16, 0.09);
+        spawnParticles(item.x, item.y, '#34d399', 12);
+      }
+    }
+
+    // Exit Door
+    if (Math.hypot(player.x - exitPos.x, player.y - exitPos.y) < player.r + 18) {
+      if (hasKey) {
+        completeVault();
+        return;
+      } else {
+        document.getElementById('banner-msg').textContent = '🔒 DOOR LOCKED — GRAB THE GOLD KEYCARD FIRST!';
+      }
+    }
+
+    // Guards Patrol & Line of Sight
+    for (const g of activeGuards) {
+      if (g.points.length > 1) {
+        const target = g.points[g.targetIdx];
+        const gdx = target.x - g.x;
+        const gdy = target.y - g.y;
+        const dist = Math.hypot(gdx, gdy);
+        if (dist < 4) {
+          g.targetIdx = (g.targetIdx + 1) % g.points.length;
+        } else {
+          const desiredAngle = Math.atan2(gdy, gdx);
+          g.angle = desiredAngle;
+          const step = g.speed * (dt * 60);
+          g.x += (gdx / dist) * step;
+          g.y += (gdy / dist) * step;
+        }
+      }
+
+      const pDist = Math.hypot(player.x - g.x, player.y - g.y);
+      if (pDist < g.coneLen + 25) {
+        const angleToPlayer = Math.atan2(player.y - g.y, player.x - g.x);
+        let diff = Math.abs(angleToPlayer - g.angle);
+        if (diff > Math.PI) diff = 2 * Math.PI - diff;
+
+        const blocked = lineBlockedByWalls(g.x, g.y, player.x, player.y);
+        if (!blocked && diff < 0.46 && pDist < g.coneLen) {
+          g.alertState = 'alert';
+          triggerAlarm('SPOTTED BY SECURITY!');
+          return;
+        } else if (!blocked && diff < 0.65 && pDist < g.coneLen + 20) {
+          g.alertState = 'suspicious';
+        } else {
+          g.alertState = 'patrol';
+        }
+      } else {
+        g.alertState = 'patrol';
+      }
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    updateHUD();
+  }
+
+  function draw() {
+    const wrap = document.getElementById('stage-wrap');
+    const vw = wrap.clientWidth;
+    const vh = wrap.clientHeight;
+    const worldW = COLS * TILE;
+    const worldH = ROWS * TILE;
+
+    ctx.fillStyle = '#070b14';
+    ctx.fillRect(0, 0, vw, vh);
+
+    // Smooth follow camera + scout pan
+    const targetCamX = Math.max(0, Math.min(Math.max(0, worldW - vw), player.x - vw / 2 + panOffsetX));
+    const targetCamY = Math.max(0, Math.min(Math.max(0, worldH - vh), player.y - vh / 2 + panOffsetY));
+    camX += (targetCamX - camX) * 0.16;
+    camY += (targetCamY - camY) * 0.16;
+
+    const offsetX = worldW < vw ? (vw - worldW) / 2 : -camX;
+    const offsetY = worldH < vh ? (vh - worldH) / 2 : -camY;
+
+    ctx.save();
+    if (screenShake > 0) {
+      ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+    }
+    ctx.translate(offsetX, offsetY);
+
+    // Floor Grid
+    ctx.fillStyle = '#0f1626';
+    ctx.fillRect(0, 0, worldW, worldH);
+    ctx.strokeStyle = '#192338';
+    ctx.lineWidth = 1;
+    for (let c = 0; c <= COLS; c++) {
+      ctx.beginPath();
+      ctx.moveTo(c * TILE, 0);
+      ctx.lineTo(c * TILE, worldH);
+      ctx.stroke();
+    }
+    for (let r = 0; r <= ROWS; r++) {
+      ctx.beginPath();
+      ctx.moveTo(0, r * TILE);
+      ctx.lineTo(worldW, r * TILE);
+      ctx.stroke();
+    }
+
+    // Outer Vault Border
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, worldW - 4, worldH - 4);
+
+    // Operative Flashlight Cone
+    const coneGrad = ctx.createRadialGradient(player.x, player.y, 8, player.x, player.y, 145);
+    coneGrad.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
+    coneGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = coneGrad;
+    ctx.beginPath();
+    ctx.moveTo(player.x, player.y);
+    ctx.arc(player.x, player.y, 145, player.angle - 0.55, player.angle + 0.55);
+    ctx.closePath();
+    ctx.fill();
+
+    // 3D-Shaded Walls
+    for (const w of activeWalls) {
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(w.x + 4, w.y + 6, w.w, w.h);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(w.x, w.y, w.w, w.h);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(w.x, w.y, w.w, 6);
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(w.x + 0.5, w.y + 0.5, w.w - 1, w.h - 1);
+    }
+
+    // Terminals
+    for (const t of activeTerminals) {
+      ctx.fillStyle = t.disabledTimer > 0 ? 'rgba(16,185,129,0.2)' : 'rgba(56,189,248,0.2)';
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('💻', t.x, t.y);
+      if (t.disabledTimer > 0) {
+        ctx.fillStyle = '#10b981';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillText(`${t.disabledTimer.toFixed(1)}s`, t.x, t.y - 22);
+      }
+    }
+
+    // Lasers
+    for (const l of activeLasers) {
+      if (l.active) {
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.35)';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(l.x1, l.y1);
+        ctx.lineTo(l.x2, l.y2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(l.x1, l.y1);
+        ctx.lineTo(l.x2, l.y2);
+        ctx.stroke();
+      } else {
+        ctx.setLineDash([4, 6]);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(l.x1, l.y1);
+        ctx.lineTo(l.x2, l.y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    // Exit Door
+    ctx.fillStyle = hasKey ? 'rgba(16, 185, 129, 0.25)' : 'rgba(245, 158, 11, 0.18)';
+    ctx.fillRect(exitPos.x - 18, exitPos.y - 18, 36, 36);
+    ctx.strokeStyle = hasKey ? '#10b981' : '#f59e0b';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(exitPos.x - 18, exitPos.y - 18, 36, 36);
+    ctx.font = '20px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(hasKey ? '🔓' : '🔒', exitPos.x, exitPos.y);
+
+    // Keycard
+    if (!keyPos.taken) {
+      const pulse = 18 + Math.sin(performance.now() / 220) * 4;
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+      ctx.beginPath();
+      ctx.arc(keyPos.x, keyPos.y, pulse, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = '20px sans-serif';
+      ctx.fillText('🔑', keyPos.x, keyPos.y);
+    }
+
+    // Loot Briefcases
+    for (const item of activeLoot) {
+      if (!item.taken) {
+        ctx.fillStyle = 'rgba(52, 211, 153, 0.2)';
+        ctx.beginPath();
+        ctx.arc(item.x, item.y, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '18px sans-serif';
+        ctx.fillText('💼', item.x, item.y);
+      }
+    }
+
+    // Guards & Vision Cones
+    for (const g of activeGuards) {
+      // Vision cone
+      const gGrad = ctx.createRadialGradient(g.x, g.y, 6, g.x, g.y, g.coneLen);
+      gGrad.addColorStop(0, g.alertState === 'suspicious' ? 'rgba(245, 158, 11, 0.42)' : 'rgba(244, 63, 94, 0.36)');
+      gGrad.addColorStop(1, 'rgba(244, 63, 94, 0.02)');
+      ctx.fillStyle = gGrad;
+      ctx.beginPath();
+      ctx.moveTo(g.x, g.y);
+      ctx.arc(g.x, g.y, g.coneLen, g.angle - 0.46, g.angle + 0.46);
+      ctx.closePath();
+      ctx.fill();
+
+      // Guard Shadow & Body
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath();
+      ctx.arc(g.x + 2, g.y + 4, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#e11d48';
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fecdd3';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Visor direction
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(g.x + Math.cos(g.angle) * 6, g.y + Math.sin(g.angle) * 6, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (g.alertState === 'suspicious') {
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 15px sans-serif';
+        ctx.fillText('?', g.x, g.y - 20);
+      }
+    }
+
+    // Animated Operative
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 12) % 2 === 0) {
+      ctx.globalAlpha = 0.55;
+    }
+    ctx.rotate(player.angle);
+    const swing = Math.sin(walkCycle) * 5;
+    // Moving legs/arms
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(-4 + swing, -13, 7, 4);
+    ctx.fillRect(-4 - swing, 9, 7, 4);
+    // Torso
+    ctx.fillStyle = player.dashTimer > 0 ? '#38bdf8' : '#6366f1';
+    ctx.beginPath();
+    ctx.arc(0, 0, player.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#c7d2fe';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // Night-vision goggles
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(5, -6, 5, 4);
+    ctx.fillRect(5, 2, 5, 4);
+    ctx.restore();
+
+    // Particles
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    if (flashAlpha > 0) {
+      ctx.fillStyle = flashColor;
+      ctx.globalAlpha = flashAlpha;
+      ctx.fillRect(0, 0, vw, vh);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function loop(ts) {
+    try {
+      if (!lastTimestamp) lastTimestamp = ts;
+      const dt = Math.min(0.05, (ts - lastTimestamp) / 1000);
+      lastTimestamp = ts;
+      update(dt);
+      draw();
+    } catch (e) {
+      showErr(e.message || 'Loop error');
+    }
+    requestAnimationFrame(loop);
+  }
+
+  // Map Modal Rendering
+  function renderMapGrid() {
+    const grid = document.getElementById('level-grid');
+    grid.innerHTML = '';
+    const start = mapPage * 4;
+    for (let i = start; i < start + 4; i++) {
+      const card = document.createElement('button');
+      card.className = 'lvl-card' + (i === currentLevelIdx ? ' current' : '');
+      const stars = progress.stars[i] || 0;
+      const best = progress.bestTimes[i] ? `${progress.bestTimes[i]}s` : '--';
+      card.innerHTML = `
+        <div class="lvl-title">Vault ${i + 1} ${progress.completed[i] ? '✅' : ''}</div>
+        <div class="lvl-meta">${'⭐'.repeat(stars) || 'No stars'} • Best: ${best}</div>
+      `;
+      card.addEventListener('click', () => {
+        loadLevel(i);
+        document.getElementById('map-overlay').classList.add('hidden');
+        gameState = 'playing';
+      });
+      grid.appendChild(card);
+    }
+  }
+
+  // Touch-to-Scout Camera Drag on Canvas
+  canvas.addEventListener('pointerdown', (e) => {
+    if (gameState !== 'playing') return;
+    isDraggingCam = true;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    dragOriginPanX = panOffsetX;
+    dragOriginPanY = panOffsetY;
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!isDraggingCam) return;
+    panOffsetX = Math.max(-240, Math.min(240, dragOriginPanX - (e.clientX - dragStartX)));
+    panOffsetY = Math.max(-200, Math.min(200, dragOriginPanY - (e.clientY - dragStartY)));
+    if (Math.hypot(panOffsetX, panOffsetY) > 15) {
+      document.getElementById('center-cam-btn').style.display = 'block';
+    }
+  });
+  window.addEventListener('pointerup', () => { isDraggingCam = false; });
+
+  document.getElementById('center-cam-btn').addEventListener('click', () => {
+    panOffsetX = 0;
+    panOffsetY = 0;
+    document.getElementById('center-cam-btn').style.display = 'none';
+  });
+
+  // D-Pad & Keyboard Controls
+  document.querySelectorAll('.pad-btn').forEach(btn => {
+    const dir = btn.dataset.dir;
+    const setDir = (val) => {
+      keysHeld[dir] = val;
+      btn.classList.toggle('active', val);
+    };
+    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); setDir(true); });
+    btn.addEventListener('pointerup', (e) => { e.preventDefault(); setDir(false); });
+    btn.addEventListener('pointerleave', () => setDir(false));
+    btn.addEventListener('pointercancel', () => setDir(false));
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keysHeld.up = true;
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keysHeld.down = true;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keysHeld.left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keysHeld.right = true;
+    if (e.code === 'Space') { e.preventDefault(); triggerDash(); }
+    if (e.key === 'e' || e.key === 'E') triggerHack();
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keysHeld.up = false;
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keysHeld.down = false;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keysHeld.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keysHeld.right = false;
+  });
+
+  // UI Buttons
+  document.getElementById('hack-btn').addEventListener('click', triggerHack);
+  document.getElementById('dash-btn').addEventListener('click', triggerDash);
+
+  document.getElementById('btn-enter').addEventListener('click', () => {
+    document.getElementById('title-overlay').classList.add('hidden');
+    document.getElementById('rules-overlay').classList.remove('hidden');
+    gameState = 'rules';
+    playTone(500, 'sine', 0.12, 0.08);
+  });
+
+  document.getElementById('btn-start-heist').addEventListener('click', () => {
+    document.getElementById('rules-overlay').classList.add('hidden');
+    gameState = 'playing';
+    playTone(660, 'triangle', 0.15, 0.08);
+  });
+
+  document.getElementById('btn-rules').addEventListener('click', () => {
+    gameState = 'rules';
+    document.getElementById('rules-overlay').classList.remove('hidden');
+  });
+
+  document.getElementById('btn-map').addEventListener('click', () => {
+    gameState = 'map';
+    mapPage = Math.floor(currentLevelIdx / 4);
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.page) === mapPage));
+    renderMapGrid();
+    document.getElementById('map-overlay').classList.remove('hidden');
+  });
+
+  document.querySelectorAll('.tab-btn').forEach(tab => {
+    tab.addEventListener('click', () => {
+      mapPage = Number(tab.dataset.page);
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      tab.classList.add('active');
+      renderMapGrid();
+    });
+  });
+
+  document.getElementById('btn-close-map').addEventListener('click', () => {
+    document.getElementById('map-overlay').classList.add('hidden');
+    gameState = 'playing';
+  });
+
+  document.getElementById('btn-sound').addEventListener('click', (e) => {
+    soundEnabled = !soundEnabled;
+    e.currentTarget.textContent = soundEnabled ? '🔊' : '🔇';
+  });
+
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    loadLevel(currentLevelIdx);
+    gameState = 'playing';
+  });
+
+  document.getElementById('btn-next-level').addEventListener('click', () => {
+    document.getElementById('result-overlay').classList.add('hidden');
+    loadLevel(currentLevelIdx + 1);
+    gameState = 'playing';
+  });
+
+  document.getElementById('btn-retry-level').addEventListener('click', () => {
+    document.getElementById('result-overlay').classList.add('hidden');
+    loadLevel(currentLevelIdx);
+    gameState = 'playing';
+  });
+
+  // Boot
+  loadLevel(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
